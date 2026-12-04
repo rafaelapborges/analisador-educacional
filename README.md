@@ -2,6 +2,20 @@
 
 Repositório: https://github.com/rafaelapborges/analisador-educacional
 
+## Etapa 5 — Análise semântica e correção guiada
+
+Execute `docker compose up --build -d` e abra http://localhost:8081.
+O exemplo 06 demonstra a soma de um número com um texto. A interface mostra o
+diagnóstico, destaca o trecho no editor e apresenta a tabela de símbolos.
+Em **Sugerir correção**, uma regra local reconhece o texto que contém um inteiro
+e propõe envolver o operando com `int(...)`. O backend reanalisa a proposta antes
+de exibi-la. **Aplicar correção** modifica o trecho e executa a análise novamente.
+Casos ambíguos são encaminhados para correção manual.
+
+A resposta de `POST /api/analisar` acrescenta o bloco `semantico` com
+`sucesso`, `tabelaSimbolos` e `erros`. A análise usa a AST e só roda após
+a aprovação léxica e sintática. O fluxo funciona localmente com o Docker Compose.
+
 ## Etapa 4 — Análise sintática e AST (2026)
 
 A Etapa 4 amplia o LexLab com **parser descendente recursivo**, verificação sintática,
@@ -21,8 +35,7 @@ Consulte `docs/gramatica_etapa4.md`, `docs/diferencial_etapa4.md`,
 `docs/fluxograma_etapa4.png`.
 
 Execute `docker compose up --build -d` e `python -m pytest tests -v`.
-A Etapa 4 foi implementada e validada localmente. Os registros de testes estão documentados em `docs/registro_testes_etapa4.md`. A análise semântica e a tabela de símbolos
-permanecem **futuras (Etapa 5)**.
+A Etapa 4 foi implementada e validada localmente. Os registros de testes estão documentados em `docs/registro_testes_etapa4.md`. A análise semântica e a tabela de símbolos foram acrescentadas na Etapa 5.
 
 ## Histórico da Etapa 3
 
@@ -95,9 +108,9 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Depois abra **http://localhost:8080** e use os exemplos do editor. `docker compose down` encerra os serviços.
+Depois abra **http://localhost:8081** e use os exemplos do editor. `docker compose down` encerra os serviços.
 
-Os arquivos Docker foram mantidos, com a inclusão do `scanner.py` no Dockerfile do backend. O Nginx encaminha requisições `/api/` para o Flask em `backend:5000`. A porta 8080 é usada apenas pelo frontend, sem expor o backend diretamente.
+Os arquivos Docker foram mantidos, com a inclusão do `scanner.py` no Dockerfile do backend. O Nginx encaminha requisições `/api/` para o Flask em `backend:5000`. A porta 8081 é usada apenas pelo frontend, sem expor o backend diretamente.
 
 ## Endpoints e contrato de comunicação
 
@@ -161,7 +174,7 @@ Use `docs/roteiro_demonstracao_etapa3.md` como guia. O novo print `docs/print_in
 
 ## Limitações e continuidade
 
-Na **Etapa 3**, o scanner realizava apenas **análise léxica**, sem parsing, verificação de tipos ou geração de código. A indentação ainda não era analisada sintaticamente. Na **Etapa 4**, foram implementados o parser, a verificação de regras gramaticais e a análise de blocos indentados. A análise semântica e as demais fases permanecem previstas para etapas posteriores.
+Na **Etapa 3**, o scanner realizava apenas **análise léxica**, sem parsing, verificação de tipos ou geração de código. A indentação ainda não era analisada sintaticamente. Na **Etapa 4**, foram implementados o parser, a verificação de regras gramaticais e a análise de blocos indentados. A análise semântica foi acrescentada na Etapa 5.
 
 
 ## Evidências de funcionamento — Etapa 4

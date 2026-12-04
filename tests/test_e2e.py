@@ -175,3 +175,33 @@ def test_ast_e_diagnostico_sintatico_no_navegador(server):
         assert page.get_by_text('Como corrigir:',exact=False).count()>=1
         assert page.locator('#syntax-section .ast-tree').count()==0
         browser.close()
+
+
+def test_semantica_destaca_e_aplica_correcao_no_editor(server):
+    from os import environ
+    from shutil import which
+    from playwright.sync_api import sync_playwright
+
+    source = 'preco = 10\nquantidade = "2"\ntotal = preco + quantidade'
+    after = 'total = preco + int(quantidade)'
+    with sync_playwright() as playwright:
+        executable = environ.get('CHROMIUM_EXECUTABLE') or which('chromium') or which('chromium-browser')
+        options = {'executable_path': executable} if executable else {}
+        browser = playwright.chromium.launch(headless=True, args=['--no-sandbox'], **options)
+        page = browser.new_page()
+
+        page.goto(BASE)
+        editor = page.locator('#codigo')
+        editor.fill(source)
+        page.locator('#analisar').click()
+        semantic = page.locator('#semantic-section')
+        semantic.get_by_text('OPERANDOS_INCOMPATIVEIS', exact=False).wait_for()
+        semantic.get_by_role('button', name='Destacar no código').click()
+        assert editor.evaluate('(el) => el.value.slice(el.selectionStart, el.selectionEnd)') == 'preco + quantidade'
+        semantic.get_by_role('button', name='Sugerir correção').click()
+        semantic.get_by_role('button', name='Aplicar correção').click()
+        semantic.get_by_text('Tabela de símbolos').wait_for()
+        assert editor.input_value().endswith(after)
+        assert semantic.get_by_role('button', name='total').is_visible()
+        assert not semantic.get_by_text('OPERANDOS_INCOMPATIVEIS', exact=False).is_visible()
+        browser.close()

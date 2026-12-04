@@ -20,3 +20,8 @@
 .result-body .scope-message{margin-top:16px}.result-body.error .stat strong{color:#ab5555}
 @media(max-width:1040px){.analysis-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.analysis-heading{align-items:start;flex-direction:column}.token-controls{width:100%;justify-content:space-between}.tokens-table th,.tokens-table td{padding:9px 7px}.source-highlight{font-size:11px}}
+
+#semantic-section { margin-block: 1.5rem; }
+#semantic-section pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#semantic-section .semantic-table { overflow-x: auto; }
+#semantic-section button { margin: .25rem .5rem .25rem 0; }

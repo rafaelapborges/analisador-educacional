@@ -62,7 +62,7 @@ def test_limite_de_tamanho():
 
 
 def test_codigo_no_limite():
-    dados, status = process_source({'codigo': 'a' * MAX_CODE_LENGTH})
+    dados, status = process_source({'codigo': 'x = 1 #' + 'a' * (MAX_CODE_LENGTH - len('x = 1 #'))})
     assert status == 200 and dados['caracteres'] == MAX_CODE_LENGTH
 
 

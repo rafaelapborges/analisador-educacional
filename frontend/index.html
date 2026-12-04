@@ -21,8 +21,9 @@
       <div class="nav-link active"><span class="icon">⌘</span> Editor de código</div>
       <div class="nav-link current"><span class="icon">◈</span> Análise léxica <small>ETAPA 03</small></div>
       <div class="nav-link current"><span class="icon">⑂</span> Análise sintática <small>ETAPA 04</small></div>
+      <div class="nav-link current"><span class="icon">✓</span> Análise semântica <small>ETAPA 05</small></div>
       <div class="side-info">
-        <span class="label-light">ETAPA 04 / PROJETO</span>
+        <span class="label-light">ETAPA 05 / PROJETO</span>
         <strong>Explore cada token.</strong>
         <p>Digite código e veja a identificação de lexemas, categorias e erros.</p>
         <span class="side-pill">● Ambiente educacional</span>
@@ -41,7 +42,7 @@
       <section class="workspace" aria-label="Editor e resultado">
         <div class="panel editor-panel">
           <div class="panel-top"><div><span class="blue-icon">{ }</span><strong>Editor de código</strong></div><span class="panel-meta">ARQUIVO · exemplo.py</span></div>
-          <div class="examples-bar"><label for="exemplo">Exemplos prontos</label><select id="exemplo" aria-label="Selecionar exemplo"><option value="variavel">01 · Variáveis e atribuição</option><option value="aritmetica">02 · Soma e subtração</option><option value="operadores">03 · Multiplicação e divisão</option><option value="condicional">04 · Condição e comparação</option><option value="erro">05 · Exemplo de erro léxico</option></select></div>
+          <div class="examples-bar"><label for="exemplo">Exemplos prontos</label><select id="exemplo" aria-label="Selecionar exemplo"><option value="variavel">01 · Variáveis e atribuição</option><option value="aritmetica">02 · Soma e subtração</option><option value="operadores">03 · Multiplicação e divisão</option><option value="condicional">04 · Condição e comparação</option><option value="erro">05 · Exemplo de erro léxico</option><option value="semantica">06 · Exemplo de erro semântico</option></select></div>
           <div class="code-area"><div id="line-numbers" class="line-numbers" aria-hidden="true">1<br>2<br>3</div><textarea id="codigo" aria-label="Código-fonte" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea></div>
           <div class="editor-actions"><span class="hint"><span class="info-dot">i</span> Código de exemplo editável</span><div class="action-right"><button id="limpar" type="button" class="btn-ghost">Limpar</button><button id="analisar" type="button" class="btn-primary"><span class="play">▶</span> Analisar código <span class="arrow">→</span></button></div></div>
         </div>
@@ -68,7 +69,7 @@
         <div id="lexical-errors" class="lexical-errors" hidden><h3>Erros léxicos identificados</h3><div id="errors-list"></div></div>
       </section>
       <div class="bottom-grid"><div class="mini"><span class="mini-icon">01</span><div><strong>Escreva ou escolha</strong><p>Selecione um exemplo e altere livremente o código.</p></div></div><div class="mini"><span class="mini-icon">02</span><div><strong>Envie para validar</strong><p>O scanner devolve os tokens reconhecidos pelo servidor.</p></div></div><div class="mini"><span class="mini-icon">03</span><div><strong>Continue aprendendo</strong><p>Explore posições, categorias e erros; a AST mostra a estrutura sintática.</p></div></div></div>
-      <footer class="main-footer">LexLab · Software educacional de compiladores <span>Etapa 04 — Análise sintática e AST</span></footer>
+      <footer class="main-footer">LexLab · Software educacional de compiladores <span>Etapa 05 — Análise semântica</span></footer>
     </main>
   </div>
 </body>

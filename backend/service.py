@@ -1,6 +1,8 @@
 """Validação de entrada, scanner e parser didáticos do LexLab (sem execução)."""
 from scanner import tokenize
 from parser import parse
+from semantic import analyze_semantics
+from correction import propose_correction
 
 MAX_CODE_LENGTH = 12000
 
@@ -20,13 +22,18 @@ def process_source(payload):
 
     tokens, erros, contagem = tokenize(code)
     ast, erros_sintaticos = (None, []) if erros else parse(code, tokens)
-    sucesso = not erros and not erros_sintaticos
+    semantico = analyze_semantics(ast) if ast is not None else {
+        'sucesso': None, 'tabelaSimbolos': [], 'erros': [],
+    }
+    if payload.get('acao') == 'sugerir_correcao':
+        return propose_correction(code, ast, semantico['erros'], payload.get('diagnostico'), process_source)
+    sucesso = semantico['sucesso'] is True
     if erros:
         mensagem = f'Análise léxica encontrou {len(erros)} erro(s). O parser não foi executado.'
     elif erros_sintaticos:
         mensagem = f'Análise sintática encontrou {len(erros_sintaticos)} erro(s). Confira as posições abaixo.'
     else:
-        mensagem = 'Análises léxica e sintática concluídas: AST gerada.'
+        mensagem = 'Análises léxica, sintática e semântica concluídas.' if sucesso else 'A análise semântica encontrou erros. Confira os diagnósticos.'
     return {
         'ok': sucesso,
         'sucesso': sucesso,
@@ -43,5 +50,8 @@ def process_source(payload):
             'status': 'nao_executada' if erros else ('com_erros' if erros_sintaticos else 'valida'),
             'valida': None if erros else not erros_sintaticos,
         },
-        'proxima_etapa': 'A análise semântica será implementada na Etapa 5.',
+        'proxima_etapa': 'Representação semântica e experiência didática.',
+        'lexico': {'sucesso': not erros, 'tokens': tokens, 'erros': erros},
+        'sintatico': {'sucesso': None if erros else not erros_sintaticos, 'ast': ast, 'erros': erros_sintaticos},
+        'semantico': semantico,
     }, 200 if sucesso else 422

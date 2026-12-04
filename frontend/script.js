@@ -3,8 +3,9 @@ const EXEMPLOS = Object.freeze({
   variavel: '# Exemplo 01 · Variáveis e atribuição\nnumero = 10\ntotal = 5',
   aritmetica: '# Exemplo 02 · Soma e subtração\nsoma = 10 + 5\nresto = soma - 2',
   operadores: '# Exemplo 03 · Multiplicação e divisão\ndobro = 6 * 2\nquociente = dobro / 3',
-  condicional: '# Exemplo 04 · Condição (somente scanner)\nnota = 8.5\nif nota >= 7:\n    print("Aprovado")',
-  erro: '# Exemplo 05 · Encontre o erro\nnumero = 12\ntotal = numero @ 2'
+  condicional: '# Exemplo 04 · Condição\nnota = 8.5\nif nota >= 7:\n    print("Aprovado")',
+  erro: '# Exemplo 05 · Encontre o erro\nnumero = 12\ntotal = numero @ 2',
+  semantica: 'preco = 10\nquantidade = "2"\ntotal = preco + quantidade'
 });
 const $ = id => document.getElementById(id);
 const codigo = $('codigo');
@@ -16,6 +17,10 @@ const resultStatus = $('result-status');
 const footerStatus = $('footer-status');
 const lineNumbers = $('line-numbers');
 const section = $('lexical-section');
+const semanticSection = document.createElement('section');
+semanticSection.id = 'semantic-section';
+semanticSection.hidden = true;
+section.after(semanticSection);
 const tokenTbody = $('tokens-tbody');
 const sourceHighlight = $('source-highlight');
 const explanation = $('token-explanation');
@@ -48,6 +53,7 @@ function safeText(tag, className, value) {
 function resetResult() {
   if (window.lexlabResetAST) window.lexlabResetAST();
   section.hidden = true;
+  semanticSection.hidden = true;
   currentTokens = [];
   selectedToken = -1;
   resultBody.className = 'result-body';
@@ -60,6 +66,7 @@ function resetResult() {
 function renderValidationError(message) {
   if (window.lexlabResetAST) window.lexlabResetAST();
   section.hidden = true;
+  semanticSection.hidden = true;
   resultBody.className = 'result-body error';
   resultBody.replaceChildren(safeText('div', 'result-mark', '!'),
     safeText('h3', '', 'Verifique a entrada'), safeText('p', '', message));
@@ -70,13 +77,14 @@ function renderSummary(data) {
   const errors = Array.isArray(data.erros) ? data.erros : [];
   const tokens = Array.isArray(data.tokens) ? data.tokens : [];
   const syntaxErrors = Array.isArray(data.erros_sintaticos) ? data.erros_sintaticos : [];
-  const failed = errors.length > 0 || syntaxErrors.length > 0;
+  const semanticErrors = data.semantico?.erros.length ?? 0;
+  const failed = errors.length > 0 || syntaxErrors.length > 0 || semanticErrors > 0;
   resultBody.className = 'result-body ' + (failed ? 'error' : 'success');
   resultBody.replaceChildren(safeText('div', 'result-mark', failed ? '!' : '✓'),
-    safeText('h3', '', failed ? (syntaxErrors.length ? 'Erros sintáticos identificados' : 'Análise léxica com erros') : 'Tokens identificados'),
+    safeText('h3', '', semanticErrors ? 'Erros semânticos identificados' : failed ? (syntaxErrors.length ? 'Erros sintáticos identificados' : 'Análise léxica com erros') : 'Tokens identificados'),
     safeText('p', '', data.mensagem));
   const grid = safeText('div', 'stat-grid', '');
-  for (const [value, label] of [[tokens.length, 'Tokens'], [errors.length, 'Erros léxicos'], [syntaxErrors.length, 'Erros sintáticos']]) {
+  for (const [value, label] of [[tokens.length, 'Tokens'], [errors.length, 'Erros léxicos'], [syntaxErrors.length, 'Erros sintáticos'], [semanticErrors, 'Erros semânticos']]) {
     const item = safeText('div', 'stat', '');
     item.append(safeText('strong', '', String(value)), safeText('span', '', label));
     grid.append(item);
@@ -165,6 +173,100 @@ function renderAnalysis(data, code) {
   section.hidden = false;
   selectToken(0);
 }
+function editorOffset(code, offset) {
+  return Array.from(code).slice(0, offset).join('').length;
+}
+
+function locateSemantic(code, item) {
+  if (codigo.value !== code || !Number.isInteger(item.inicio)) return;
+  codigo.focus();
+  codigo.setSelectionRange(editorOffset(code, item.inicio), editorOffset(code, item.fim));
+}
+
+function offerCorrection(card, code, index, request) {
+  const button = safeText('button', '', 'Sugerir correção');
+  button.type = 'button';
+  const result = safeText('div', '', '');
+  result.setAttribute('aria-live', 'polite');
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    result.textContent = 'Verificando possível correção…';
+    try {
+      const response = await fetch('/api/analisar', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({codigo: code, acao: 'sugerir_correcao', diagnostico: index})
+      });
+      const data = await response.json();
+      if (request !== currentRequest) return;
+      if (!data.correcao) {
+        result.textContent = data.mensagem;
+        return;
+      }
+      const change = data.correcao;
+      result.replaceChildren(safeText('p', '', change.explicacao),
+        safeText('pre', '', 'Antes: ' + change.antes + '\nDepois: ' + change.depois));
+      const apply = safeText('button', '', 'Aplicar correção');
+      apply.type = 'button';
+      apply.addEventListener('click', () => {
+        if (request !== currentRequest || codigo.value !== code) return;
+        codigo.setRangeText(change.depois, editorOffset(code, change.inicio),
+          editorOffset(code, change.fim), 'select');
+        codigo.dispatchEvent(new Event('input', {bubbles: true}));
+        codigo.focus();
+        analisar.click();
+      });
+      result.append(apply);
+    } catch (_) {
+      if (request === currentRequest) result.textContent = 'Não foi possível consultar a correção.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+  card.append(button, result);
+}
+
+function renderSemantics(data, code, request) {
+  semanticSection.hidden = !data || data.sucesso === null;
+  if (semanticSection.hidden) return;
+  semanticSection.replaceChildren(safeText('h2', '', 'Análise semântica'));
+  for (const [index, error] of data.erros.entries()) {
+    const card = safeText('div', 'lexical-error', '');
+    card.append(safeText('strong', '', `Erro semântico · Linha ${error.linha}, coluna ${error.coluna}`),
+      safeText('p', '', error.mensagem), safeText('p', '', `Regra: ${error.regra}`),
+      safeText('p', '', error.sugestao));
+    const locate = safeText('button', '', 'Destacar no código');
+    locate.type = 'button';
+    locate.addEventListener('click', () => locateSemantic(code, error));
+    card.append(locate);
+    if (error.regra !== 'LIMITE_ANALISE') offerCorrection(card, code, index, request);
+    semanticSection.append(card);
+  }
+  semanticSection.append(safeText('h3', '', 'Tabela de símbolos'));
+  if (!data.tabelaSimbolos.length) {
+    semanticSection.append(safeText('p', '', 'Nenhuma variável encontrada.'));
+    return;
+  }
+  const wrapper = safeText('div', 'semantic-table', '');
+  const table = document.createElement('table');
+  const header = table.createTHead().insertRow();
+  for (const label of ['Nome', 'Tipo', 'Escopo', 'Linha', 'Coluna']) {
+    header.append(safeText('th', '', label));
+  }
+  const body = table.createTBody();
+  for (const symbol of data.tabelaSimbolos) {
+    const row = body.insertRow();
+    const locate = safeText('button', '', symbol.nome);
+    locate.type = 'button';
+    locate.addEventListener('click', () => locateSemantic(code, symbol));
+    row.insertCell().append(locate);
+    for (const value of [symbol.tipo, symbol.escopo, symbol.linha, symbol.coluna]) {
+      row.insertCell().textContent = value;
+    }
+  }
+  wrapper.append(table);
+  semanticSection.append(wrapper);
+}
+
 function loadExample() { ++currentRequest; codigo.value = EXEMPLOS[exemplo.value] || ''; updateLines(); resetResult(); }
 codigo.addEventListener('input', () => { ++currentRequest; updateLines(); resetResult(); });
 codigo.addEventListener('scroll', () => { lineNumbers.scrollTop = codigo.scrollTop; });
@@ -196,6 +298,7 @@ analisar.addEventListener('click', async () => {
       renderSummary(data);
       renderAnalysis(data, code);
       if (window.lexlabRenderAST) window.lexlabRenderAST(data);
+      renderSemantics(data.semantico, code, request);
     } else {
       renderValidationError(typeof data.mensagem === 'string' ? data.mensagem : 'Não foi possível analisar a entrada.');
     }
